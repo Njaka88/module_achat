@@ -12,6 +12,12 @@ use Illuminate\Support\Facades\Session;
 
 class VenteController extends Controller
 {
+    public function index()
+    {
+        $tickets = Ticket::with(['client', 'detailsVentes'])->latest('date_vente')->paginate(15);
+        return view('ventes.index', compact('tickets'));
+    }
+
     public function create()
     {
         $produits = Produit::with('categorie')->get();
@@ -52,6 +58,7 @@ class VenteController extends Controller
         $cart[$request->id_produit] = [
             'nom' => $produit->nom,
             'prix' => $produit->prix_actuel,
+            'prix_revient' => $produit->prix_revient,
             'quantite' => $request->quantite,
         ];
         Session::put('cart', $cart);
@@ -93,11 +100,14 @@ class VenteController extends Controller
             ]);
 
             foreach ($cart as $id_produit => $item) {
+                $produit = Produit::find($id_produit);
+                
                 DetailsVente::create([
                     'id_produit' => $id_produit,
                     'id_ticket' => $ticket->id_ticket,
                     'quantite' => $item['quantite'],
                     'prix_unitaire' => $item['prix'],
+                    'prix_revient' => $produit->prix_revient, // Enregistre le CUMP au moment de la vente
                     'total_ligne' => $item['prix'] * $item['quantite'],
                 ]);
 
@@ -106,7 +116,7 @@ class VenteController extends Controller
                     'type_mouvement_stock' => 'sortie',
                     'quantite' => $item['quantite'],
                     'date_mouv' => now(),
-                    'id_categorie' => Produit::find($id_produit)->id_categorie,
+                    'id_categorie' => $produit->id_categorie,
                     'id_produit' => $id_produit,
                 ]);
             }

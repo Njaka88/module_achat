@@ -69,9 +69,18 @@
                                     <!-- Infos -->
                                     <div class="col-6 col-md-7">
                                         <h6 class="mb-1 fw-semibold">{{ $item['nom'] }}</h6>
-                                        <p class="text-primary fw-bold mb-1">
-                                            {{ number_format($item['prix'], 0, ',', ' ') }} Ar
-                                        </p>
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="text-primary fw-bold">
+                                                {{ number_format($item['prix'], 0, ',', ' ') }} Ar
+                                            </span>
+                                            @php
+                                                $margeUnit = $item['prix'] - ($item['prix_revient'] ?? 0);
+                                                $tauxMarge = ($item['prix'] > 0) ? ($margeUnit / $item['prix'] * 100) : 0;
+                                            @endphp
+                                            <span class="badge @if($tauxMarge > 20) bg-success @elseif($tauxMarge > 0) bg-warning text-dark @else bg-danger @endif small">
+                                                Marge: {{ number_format($tauxMarge, 1) }}%
+                                            </span>
+                                        </div>
                                         <small class="text-muted">Quantité : {{ $item['quantite'] }}</small>
                                     </div>
 
@@ -105,6 +114,17 @@
                         <div class="d-flex justify-content-between mb-2">
                             <span>Sous-total ({{ count($cart) }} article{{ count($cart) > 1 ? 's' : '' }})</span>
                             <span class="fw-bold">{{ number_format($total, 0, ',', ' ') }} Ar</span>
+                        </div>
+
+                        @php
+                            $totalProfit = 0;
+                            foreach($cart as $item) {
+                                $totalProfit += ($item['prix'] - ($item['prix_revient'] ?? 0)) * $item['quantite'];
+                            }
+                        @endphp
+                        <div class="d-flex justify-content-between mb-2 text-muted small">
+                            <span>Marge totale estimée</span>
+                            <span>{{ number_format($totalProfit, 0, ',', ' ') }} Ar</span>
                         </div>
 
                         <hr>

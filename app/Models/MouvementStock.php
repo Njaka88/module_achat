@@ -22,7 +22,8 @@ class MouvementStock extends Model
         'type_mouvement_stock',
         'quantite',
         'id_categorie',
-        'id_produit'
+        'id_produit',
+        'id_depot'
     ];
 
     protected $casts = [

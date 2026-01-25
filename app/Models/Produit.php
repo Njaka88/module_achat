@@ -18,10 +18,12 @@ class Produit extends Model
         'nom',
         'image',
         'id_categorie',
+        'id_unite',
+        'id_taxe',
         'stock_actuel', // Ajouté car dans la migration il a une valeur par défaut
     ];
 
-    protected $appends = ['prix_actuel', 'stock_calcule']; // Stock calculé renommé pour éviter conflit
+    protected $appends = ['prix_vente', 'prix_revient', 'stock_calcule']; // Stock calculé renommé pour éviter conflit
 
     /**
      * Relation avec la catégorie
@@ -29,6 +31,30 @@ class Produit extends Model
     public function categorie()
     {
         return $this->belongsTo(Categorie::class, 'id_categorie', 'id_categorie');
+    }
+
+    /**
+     * Relation avec l'unité de mesure
+     */
+    public function unite()
+    {
+        return $this->belongsTo(UniteMesure::class, 'id_unite');
+    }
+
+    /**
+     * Relation avec la taxe
+     */
+    public function taxe()
+    {
+        return $this->belongsTo(Taxe::class, 'id_taxe');
+    }
+
+    /**
+     * Relation avec les stocks par dépôt
+     */
+    public function stockDepots()
+    {
+        return $this->hasMany(StockDepot::class, 'id_produit');
     }
 
     /**
@@ -56,9 +82,9 @@ class Produit extends Model
     }
 
     /**
-     * Accesseur pour le prix actuel
+     * Accesseur pour le prix de vente actuel
      */
-    public function getPrixActuelAttribute()
+    public function getPrixVenteAttribute()
     {
         $prixActuel = $this->historiquePrix()
             ->whereNull('date_fin')
@@ -66,6 +92,27 @@ class Produit extends Model
             ->first();
             
         return $prixActuel ? $prixActuel->prix_vente : 0;
+    }
+
+    /**
+     * Accesseur pour le prix de revient actuel (CUMP)
+     */
+    public function getPrixRevientAttribute()
+    {
+        $prixActuel = $this->historiquePrix()
+            ->whereNull('date_fin')
+            ->orderBy('date_debut', 'desc')
+            ->first();
+            
+        return $prixActuel ? $prixActuel->prix_achat : 0;
+    }
+
+    /**
+     * Accesseur pour compatibilité ascendante
+     */
+    public function getPrixActuelAttribute()
+    {
+        return $this->prix_vente;
     }
 
     /**

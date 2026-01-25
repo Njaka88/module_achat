@@ -18,8 +18,34 @@ class DetailsVente extends Model
         'id_ticket',
         'quantite',
         'prix_unitaire',
+        'prix_revient',
         'total_ligne',
     ];
+
+    /**
+     * Marge brute unitaire
+     */
+    public function getMargeUnitaireAttribute()
+    {
+        return $this->prix_unitaire - $this->prix_revient;
+    }
+
+    /**
+     * Marge totale de la ligne
+     */
+    public function getMargeTotaleAttribute()
+    {
+        return $this->marge_unitaire * $this->quantite;
+    }
+
+    /**
+     * Taux de marge (%)
+     */
+    public function getTauxMargeAttribute()
+    {
+        if ($this->prix_revient == 0) return 100;
+        return ($this->marge_unitaire / $this->prix_revient) * 100;
+    }
 
     public function produit()
     {

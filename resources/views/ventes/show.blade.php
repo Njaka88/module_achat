@@ -144,10 +144,25 @@
         
         .details-table th {
             padding: 18px 15px;
-            text-align: left;
             font-weight: 600;
             letter-spacing: 0.5px;
         }
+
+        .text-center { text-align: center !important; }
+        .text-end { text-align: right !important; }
+        .text-success { color: #10b981 !important; }
+        .text-danger { color: #ef4444 !important; }
+        .small { font-size: 0.8rem; }
+        .badge {
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .bg-success { background-color: #10b981; color: white; }
+        .bg-warning { background-color: #f59e0b; color: white; }
+        .bg-danger { background-color: #ef4444; color: white; }
+        .text-dark { color: #1f2937 !important; }
         
         .details-table tbody tr {
             transition: background-color 0.3s ease;
@@ -373,9 +388,12 @@
                     <thead>
                         <tr>
                             <th>Produit</th>
-                            <th>Quantité</th>
-                            <th>Prix Unitaire</th>
-                            <th>Total</th>
+                            <th class="text-center">Qté</th>
+                            <th class="text-end">P. Revient</th>
+                            <th class="text-end">P. Unitaire</th>
+                            <th class="text-end">Marge Unit.</th>
+                            <th class="text-end">Taux (%)</th>
+                            <th class="text-end">Total</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -387,9 +405,18 @@
                                     <br><small class="text-muted">{{ $detail->produit->categorie->libelle }}</small>
                                 @endif
                             </td>
-                            <td>{{ $detail->quantite }}</td>
-                            <td>{{ number_format($detail->prix_unitaire, 2, ',', ' ') }} €</td>
-                            <td>{{ number_format($detail->quantite * $detail->prix_unitaire, 2, ',', ' ') }} €</td>
+                            <td class="text-center">{{ $detail->quantite }}</td>
+                            <td class="text-end text-muted small">{{ number_format($detail->prix_revient, 2, ',', ' ') }} Ar</td>
+                            <td class="text-end">{{ number_format($detail->prix_unitaire, 2, ',', ' ') }} Ar</td>
+                            <td class="text-end @if($detail->marge_unitaire > 0) text-success @else text-danger @endif">
+                                {{ number_format($detail->marge_unitaire, 2, ',', ' ') }} Ar
+                            </td>
+                            <td class="text-end">
+                                <span class="badge @if($detail->taux_marge > 20) bg-success @elseif($detail->taux_marge > 0) bg-warning text-dark @else bg-danger @endif">
+                                    {{ number_format($detail->taux_marge, 1) }}%
+                                </span>
+                            </td>
+                            <td class="text-end">{{ number_format($detail->quantite * $detail->prix_unitaire, 2, ',', ' ') }} Ar</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -399,10 +426,10 @@
             <!-- Total -->
             <div class="total-section">
                 <div class="total-label">
-                    <i class="fas fa-file-invoice-dollar"></i> TOTAL À PAYER
+                    <i class="fas fa-coins"></i> TOTAL À PAYER
                 </div>
                 <div class="total-amount">
-                    <span class="currency">€</span>{{ number_format($ticket->total, 2, ',', ' ') }}
+                    {{ number_format($ticket->total, 2, ',', ' ') }} <span class="currency">Ar</span>
                 </div>
             </div>
             

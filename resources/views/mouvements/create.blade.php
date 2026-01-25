@@ -58,39 +58,36 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('type_mouvement_stock')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
                     </div>
                     
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Quantité *</label>
-                        <input type="number" name="quantite" class="form-control @error('quantite') is-invalid @enderror" 
-                               min="1" value="{{ old('quantite', 1) }}" required>
-                        @error('quantite')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                        <label class="form-label">Dépôt *</label>
+                        <select name="id_depot" class="form-select @error('id_depot') is-invalid @enderror" required>
+                            <option value="">Sélectionnez un dépôt</option>
+                            @foreach($depots as $depot)
+                                <option value="{{ $depot->id_depot }}" {{ old('id_depot') == $depot->id_depot ? 'selected' : '' }}>
+                                    {{ $depot->nom }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
                 
                 <div class="row">
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label class="form-label">Produit *</label>
                         <select name="id_produit" class="form-select @error('id_produit') is-invalid @enderror" required>
                             <option value="">Sélectionnez un produit</option>
                             @foreach($produits as $produit)
                                 <option value="{{ $produit->id_produit }}" 
                                     {{ old('id_produit') == $produit->id_produit ? 'selected' : '' }}>
-                                    {{ $produit->nom }} (Stock: {{ $produit->stock_actuel }})
+                                    {{ $produit->nom }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('id_produit')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
                     </div>
-                    
-                    <div class="col-md-6 mb-3">
+
+                    <div class="col-md-4 mb-3">
                         <label class="form-label">Catégorie *</label>
                         <select name="id_categorie" class="form-select @error('id_categorie') is-invalid @enderror" required>
                             <option value="">Sélectionnez une catégorie</option>
@@ -101,9 +98,30 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('id_categorie')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Quantité *</label>
+                        <input type="number" step="0.01" name="quantite" class="form-control @error('quantite') is-invalid @enderror" 
+                               min="0.01" value="{{ old('quantite', 1) }}" required>
+                    </div>
+                </div>
+
+                <div class="row border-top pt-3 mt-2">
+                    <div class="col-md-12">
+                        <h6>Traçabilité & Emplacement (Optionnel)</h6>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Numéro de Lot</label>
+                        <input type="text" name="numero_lot" class="form-control" value="{{ old('numero_lot') }}">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Date de Péremption (DLUO)</label>
+                        <input type="date" name="date_peremption" class="form-control" value="{{ old('date_peremption') }}">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Emplacement</label>
+                        <input type="text" name="emplacement" class="form-control" value="{{ old('emplacement') }}" placeholder="ex: Rayon A-1">
                     </div>
                 </div>
                 

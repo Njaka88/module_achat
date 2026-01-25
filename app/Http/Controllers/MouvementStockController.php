@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 use App\Models\MouvementStock;
 use App\Models\Produit;
 use App\Models\Categorie;
+use App\Models\Depot;
+use App\Models\StockDepot;
+use App\Models\StockDetail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,12 +15,12 @@ class MouvementStockController extends Controller
 
     public function index()
     {
-        $produits = Produit::orderBy('nom')->get(); // ← Ajoutez cette ligne
+        $produits = Produit::orderBy('nom')->get();
         $mouvements = MouvementStock::with(['produit', 'categorie'])
             ->orderBy('date_mouv', 'desc')
             ->paginate(15);
         
-        return view('mouvements.index', compact('mouvements', 'produits')); // ← Ajoutez $produits
+        return view('mouvements.index', compact('mouvements', 'produits'));
     }
 
     /**
@@ -27,12 +30,13 @@ class MouvementStockController extends Controller
     {
         $produits = Produit::orderBy('nom')->get();
         $categories = Categorie::orderBy('libelle')->get();
+        $depots = Depot::where('actif', true)->get();
         $types = [
             'ENTREE' => 'Entree',
             'SORTIE' => 'Sortie',
         ];
         
-        return view('mouvements.create', compact('produits', 'categories', 'types'));
+        return view('mouvements.create', compact('produits', 'categories', 'types', 'depots'));
     }
 
     /**
@@ -42,57 +46,73 @@ class MouvementStockController extends Controller
     {
         $request->validate([
             'type_mouvement_stock' => 'required|string|max:50',
-            'quantite' => 'required|integer|min:1',
+            'quantite' => 'required|numeric|min:0.01',
             'id_produit' => 'required|exists:produit,id_produit',
             'id_categorie' => 'required|exists:categorie,id_categorie',
-            'commentaire' => 'nullable|string|max:255',
+            'id_depot' => 'required|exists:depots,id_depot',
+            'numero_lot' => 'nullable|string|max:50',
+            'date_peremption' => 'nullable|date',
+            'emplacement' => 'nullable|string|max:50',
             'date_mouv' => 'nullable|date',
         ]);
 
         DB::beginTransaction();
         
         try {
-            $produit = Produit::findOrFail($request->id_produit);
-            
-            // Convertir le type en minuscules pour correspondre à l'ENUM
             $type = strtolower($request->type_mouvement_stock);
             
-            // Vérifier si c'est une valeur valide pour l'ENUM
             if (!in_array($type, ['entree', 'sortie'])) {
-                return back()->withInput()
-                    ->with('error', 'Type de mouvement invalide. Utilisez "ENTREE" ou "SORTIE".');
+                return back()->withInput()->with('error', 'Type invalide.');
             }
             
-            // Vérifier le stock pour les sorties
+            // 1. Vérifier le stock par dépôt pour les sorties
             if ($type == 'sortie') {
-                $stockActuel = $produit->stock_actuel;
+                $stockDepot = StockDepot::where('id_depot', $request->id_depot)
+                    ->where('id_produit', $request->id_produit)
+                    ->first();
                 
-                if ($request->quantite > $stockActuel) {
-                    return back()->withInput()
-                        ->with('error', 'Stock insuffisant! Stock disponible: ' . $stockActuel);
+                if (!$stockDepot || $stockDepot->quantite < $request->quantite) {
+                    return back()->withInput()->with('error', 'Stock insuffisant dans ce dépôt.');
                 }
             }
             
-            // Créer le mouvement avec le type en minuscules
+            // 2. Créer le mouvement
             MouvementStock::create([
-                'type_mouvement_stock' => $type, // 'entree' ou 'sortie' en minuscules
-                'quantite' => $type == 'sortie' 
-                    ? -$request->quantite // Négatif pour les sorties
-                    : $request->quantite,  // Positif pour les entrées
+                'type_mouvement_stock' => $type,
+                'quantite' => $type == 'sortie' ? -$request->quantite : $request->quantite,
                 'id_produit' => $request->id_produit,
                 'id_categorie' => $request->id_categorie,
                 'date_mouv' => $request->date_mouv ?? now(),
             ]);
 
+            // 3. Mettre à jour StockDepot
+            $stockDepot = StockDepot::firstOrNew([
+                'id_depot' => $request->id_depot,
+                'id_produit' => $request->id_produit,
+            ]);
+            $stockDepot->quantite += ($type == 'sortie' ? -$request->quantite : $request->quantite);
+            $stockDepot->save();
+
+            // 4. Mettre à jour StockDetail (Lots/Emplacements)
+            if ($request->numero_lot || $request->emplacement) {
+                $stockDetail = StockDetail::firstOrNew([
+                    'id_depot' => $request->id_depot,
+                    'id_produit' => $request->id_produit,
+                    'numero_lot' => $request->numero_lot,
+                    'emplacement' => $request->emplacement,
+                ]);
+                $stockDetail->date_peremption = $request->date_peremption;
+                $stockDetail->quantite += ($type == 'sortie' ? -$request->quantite : $request->quantite);
+                $stockDetail->save();
+            }
+
             DB::commit();
 
-            return redirect()->route('mouvements.index')
-                ->with('success', 'Mouvement enregistré avec succès!');
+            return redirect()->route('mouvements.index')->with('success', 'Mouvement enregistré!');
                     
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()
-                ->with('error', 'Erreur: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Erreur: ' . $e->getMessage());
         }
     }
 
